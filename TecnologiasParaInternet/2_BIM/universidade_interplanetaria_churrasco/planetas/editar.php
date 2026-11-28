@@ -80,7 +80,7 @@ $paginaAtual = "planetas";
 require_once "../includes/cabecalho.php";
 ?>
 <section class="content-page container">
-    <div class="content-header"><div><p class="eyebrow">CRUD 2</p><h1>Editar planeta</h1><p>Ajuste as informações de <?= escapar($planeta["nome"]) ?>.</p></div></div>
+    <div class="content-header"><div><p class="eyebrow">Destinos de missão</p><h1>Editar planeta</h1><p>Ajuste as informações de <?= escapar($planeta["nome"]) ?>.</p></div></div>
     <form class="form-card" method="post" novalidate>
         <?= campoCsrf() ?>
         <?php if ($erros !== []): ?><ul class="errors"><?php foreach ($erros as $erro): ?><li><?= escapar($erro) ?></li><?php endforeach; ?></ul><?php endif; ?>

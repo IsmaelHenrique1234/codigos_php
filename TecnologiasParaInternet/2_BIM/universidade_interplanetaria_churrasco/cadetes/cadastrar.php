@@ -52,7 +52,7 @@ $paginaAtual = "cadetes";
 require_once "../includes/cabecalho.php";
 ?>
 <section class="content-page container">
-    <div class="content-header"><div><p class="eyebrow">CRUD 1</p><h1>Novo cadete</h1><p>O cadete será vinculado a um planeta anfitrião para suas missões práticas.</p></div></div>
+    <div class="content-header"><div><p class="eyebrow">Secretaria de cadetes</p><h1>Novo cadete</h1><p>O cadete será vinculado a um planeta anfitrião para suas missões práticas.</p></div></div>
     <form class="form-card" method="post" novalidate>
         <?= campoCsrf() ?>
         <?php if ($erros !== []): ?><ul class="errors"><?php foreach ($erros as $erro): ?><li><?= escapar($erro) ?></li><?php endforeach; ?></ul><?php endif; ?>

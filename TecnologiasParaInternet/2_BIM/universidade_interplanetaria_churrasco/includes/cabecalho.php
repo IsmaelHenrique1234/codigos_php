@@ -18,7 +18,7 @@ $mensagemFlash = obterMensagemFlash();
     <header class="site-header">
         <div class="container navigation">
             <a class="brand" href="<?= escapar($prefixo) ?>index.php" aria-label="Página inicial">
-                <span class="brand-mark">♨</span>
+                <span class="brand-mark">✦</span>
                 <span>UIC <small>Universidade Interplanetária do Churrasco</small></span>
             </a>
             <nav aria-label="Navegação principal">

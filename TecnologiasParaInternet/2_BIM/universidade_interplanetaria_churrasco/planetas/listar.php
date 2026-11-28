@@ -42,7 +42,7 @@ $offset = ($pagina - 1) * $porPagina;
 $consultaPlanetas = $pdo->prepare(
     "SELECT id, nome, sistema, classe, capacidade_visitantes, descricao
      FROM planetas{$where}
-     ORDER BY {$ordenacoesPermitidas[$ordem]}
+     ORDER BY {$ordenacoesPermitidas[$ordem]}, planetas.id ASC
      LIMIT :limite OFFSET :offset"
 );
 foreach ($parametros as $nomeParametro => $valorParametro) {
@@ -61,7 +61,7 @@ require_once "../includes/cabecalho.php";
 <section class="content-page container">
     <div class="content-header">
         <div>
-            <p class="eyebrow">CRUD 2</p>
+            <p class="eyebrow">Destinos de missão</p>
             <h1>Planetas anfitriões</h1>
             <p>Mapeie os mundos que abrem espaço para as missões da UIC.</p>
         </div>

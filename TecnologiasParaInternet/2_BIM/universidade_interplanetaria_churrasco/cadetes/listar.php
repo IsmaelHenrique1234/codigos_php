@@ -67,7 +67,7 @@ $consultaCadetes = $pdo->prepare(
      FROM cadetes
      INNER JOIN planetas ON planetas.id = cadetes.planeta_id
      {$where}
-     ORDER BY {$ordenacoesPermitidas[$ordem]}
+     ORDER BY {$ordenacoesPermitidas[$ordem]}, cadetes.id ASC
      LIMIT :limite OFFSET :offset"
 );
 
@@ -93,7 +93,7 @@ require_once "../includes/cabecalho.php";
 <section class="content-page container">
     <div class="content-header">
         <div>
-            <p class="eyebrow">CRUD 1</p>
+            <p class="eyebrow">Secretaria de cadetes</p>
             <h1>Cadetes churrasqueiros</h1>
             <p>Controle quem está pronto para levar o sabor da UIC às estrelas.</p>
         </div>

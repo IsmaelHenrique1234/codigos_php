@@ -51,7 +51,7 @@ $paginaAtual = "planetas";
 require_once "../includes/cabecalho.php";
 ?>
 <section class="content-page container">
-    <div class="content-header"><div><p class="eyebrow">CRUD 2</p><h1>Novo planeta anfitrião</h1><p>Registre uma nova parada para as expedições gastronômicas da UIC.</p></div></div>
+    <div class="content-header"><div><p class="eyebrow">Destinos de missão</p><h1>Novo planeta anfitrião</h1><p>Registre uma nova parada para as expedições gastronômicas da UIC.</p></div></div>
     <form class="form-card" method="post" novalidate>
         <?= campoCsrf() ?>
         <?php if ($erros !== []): ?><ul class="errors"><?php foreach ($erros as $erro): ?><li><?= escapar($erro) ?></li><?php endforeach; ?></ul><?php endif; ?>

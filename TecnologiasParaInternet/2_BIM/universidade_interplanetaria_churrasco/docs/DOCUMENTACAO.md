@@ -1,51 +1,48 @@
-# Documentação técnica — Universidade Interplanetária do Churrasco
+# UIC • Documentação sistêmica
 
-## 1. Visão geral da aplicação
+## 1. Aplicação e arquitetura
 
-A Universidade Interplanetária do Churrasco (UIC) é uma instituição fictícia que forma especialistas em gastronomia espacial. O sistema controla os **cadetes churrasqueiros** e os **planetas anfitriões** das missões práticas.
+**Problema:** a secretaria precisa saber quem participa de cada missão, qual é o planeta anfitrião e em que situação está o cadete. Se cada ficha repetisse os dados do planeta, uma mudança de destino exigiria corrigir muitos cadastros. O site apresenta a universidade e relaciona as duas fichas pelo identificador do planeta.
 
-As páginas públicas apresentam a universidade. A área administrativa possui dois CRUDs: cadetes e planetas. A listagem de cadetes atende aos requisitos de pesquisa parcial, filtro, ordenação e paginação.
-
-### Organização dos arquivos
-
-| Área | Responsabilidade |
+| Arquivo ou pasta | Responsabilidade |
 |---|---|
-| `config/conexao.php` | Cria a conexão PDO e configura o tratamento de erros. |
-| `includes/funcoes.php` | Reúne escape de HTML, CSRF, mensagens flash, validações e consultas auxiliares. |
-| `includes/cabecalho.php` e `rodape.php` | Mantêm o layout comum das páginas. |
-| `cadetes/` | CRUD do primeiro recurso do sistema. |
-| `planetas/` | CRUD do segundo recurso do sistema. |
-| `database/schema.sql` | Cria as tabelas, chaves e registros de demonstração. |
+| index.php e sobre.php | Página inicial, slogan, cursos, diferenciais, história, missão, valores e estrutura. |
+| includes/cabecalho.php e includes/rodape.php | Identidade visual, menu, mensagens de confirmação e rodapé compartilhados. |
+| includes/funcoes.php | Sessão, escape HTML, token CSRF, catálogo permitido de cursos e situações, leitura do ID, validação e consulta dos planetas. |
+| config/conexao.php | Lê as opções locais e abre a conexão PDO com utf8mb4, preparo nativo, exceções e leitura associativa. |
+| config/local.exemplo.php | Modelo para configurar outra porta ou conta. A instalação pode ter um local.php privado. |
+| cadetes/ e planetas/ | Em cada pasta, listar.php consulta e pagina; cadastrar.php valida e insere; editar.php carrega por ID e atualiza; excluir.php confirma e remove; formulario.php reúne os campos compartilhados entre cadastro e edição. |
+| assets/css/style.css e assets/img/ | Estilos, ilustração da estação e sala de aula orbital. |
+| database/schema.sql | Criação das tabelas, restrições e carga inicial. |
+| README.md e docs/ | Instalação, documentação e capturas dos testes. |
 
-### Funcionamento dos CRUDs
+**CRUDs.** Na ficha do planeta, a secretaria informa nome, sistema, classe, capacidade e descrição. Na ficha do cadete, seleciona um planeta existente, curso e situação e informa nome e e-mail. A edição usa GET para carregar a ficha pelo ID. O formulário envia as alterações por POST, o PHP valida e executa UPDATE pelo mesmo ID. A exclusão apresenta o nome em uma página de confirmação. O DELETE só ocorre após o POST com token válido.
 
-- **Cadetes:** cadastra, lista, edita e exclui cadetes. Todo cadete precisa estar vinculado a um planeta anfitrião.
-- **Planetas:** cadastra, lista, edita e exclui os planetas. Um planeta com cadetes vinculados não pode ser excluído.
+**Validação e segurança.** O servidor verifica comprimentos, e-mail válido, capacidade inteira de 1 a 1.000.000, opções de curso e status e existência do planeta. Uma mensagem explica o campo a corrigir. O token CSRF é comparado com o da sessão. Dados exibidos em HTML passam por htmlspecialchars, inclusive na listagem e no formulário de edição.
 
-Os formulários usam `POST`. No cadastro e na edição, o PHP lê os campos, remove espaços excedentes, valida os dados e só então executa `INSERT` ou `UPDATE`. Na exclusão, o usuário recebe uma página de confirmação antes do `DELETE`.
+**Persistência.** config/conexao.php cria new PDO com o host, a porta, o banco e o charset. O SQL parametrizado usa prepare(), bindValue() e execute(). fetch() carrega uma ficha, fetchColumn() obtém a contagem e fetchAll() lê a página. O banco também verifica a unicidade e a relação entre cadete e planeta.
 
-Todas as entradas usadas em SQL passam por `prepare()`, `bindValue()` e `execute()`. As saídas exibidas no HTML usam `htmlspecialchars()` por meio da função `escapar()`.
+**Localização de registros.** O formulário GET de cadetes envia pesquisa, planeta, ordem e página. LIKE procura partes do nome ou do e-mail. A listagem de planetas busca por nome, sistema ou classe. A aplicação escolhe ORDER BY de uma lista fixa, usa o ID para desempatar e reaplica as condições no COUNT e no SELECT. São cinco registros por página. LIMIT e OFFSET são inteiros associados: na página 2, LIMIT 5 OFFSET 5. Os links preservam busca, filtro e ordenação.
 
-### Pesquisa, filtros, ordenação e paginação
-
-Em `cadetes/listar.php`, a pesquisa usa `LIKE` para nome ou e-mail. O filtro limita o resultado por planeta anfitrião. As opções de ordenação são definidas por uma lista permitida, evitando que texto externo seja colocado diretamente no `ORDER BY`. A paginação usa `LIMIT` e `OFFSET`, mantendo a pesquisa, o filtro e a ordenação na URL.
-
-### Fluxograma do caminho dos dados
+### Fluxograma do formulário ao banco
 
 ```mermaid
 flowchart TD
-    formulario[Formulário HTML] --> post[Requisição POST]
-    post --> csrf{Token CSRF válido?}
-    csrf -- Não --> erro[Exibe mensagem de erro]
-    csrf -- Sim --> validacao{Dados válidos?}
-    validacao -- Não --> erro
-    validacao -- Sim --> pdo[PDO: prepare + bindValue + execute]
-    pdo --> mysql[(MySQL)]
-    mysql --> redirect[Mensagem flash e redirecionamento]
-    redirect --> listagem[Listagem atualizada]
+    A[Formulário HTML] --> H{Método HTTP}
+    H -->|GET| G[Ler pesquisa, filtro, ordem e página]
+    G --> Q[Preparar SELECT e parâmetros de paginação]
+    H -->|POST| V{Token e dados válidos?}
+    V -->|Não| E[Exibir o erro]
+    V -->|Sim| P[Preparar INSERT, UPDATE ou DELETE]
+    P --> X[PDO associa os valores e executa]
+    Q --> X
+    X --> B[(MySQL)]
+    B -->|Escrita confirmada| R[Redirecionar para a listagem]
+    B -->|Restrição violada| E
+    B -->|Consulta| L[Renderizar os registros com escape HTML]
 ```
 
-## 2. Modelagem do banco de dados
+## 2. Modelagem
 
 ```mermaid
 erDiagram
@@ -57,6 +54,8 @@ erDiagram
         varchar classe
         int capacidade_visitantes
         varchar descricao
+        timestamp criado_em
+        timestamp atualizado_em
     }
     CADETES {
         int id PK
@@ -65,68 +64,65 @@ erDiagram
         varchar curso
         varchar status
         int planeta_id FK
+        timestamp criado_em
+        timestamp atualizado_em
     }
 ```
 
-**Cardinalidade:** um planeta pode hospedar zero ou muitos cadetes; cada cadete precisa estar relacionado a um único planeta.
-
-### Dicionário de dados
-
 | Tabela | Campo | Tipo | Descrição |
 |---|---|---|---|
-| `planetas` | `id` | INT UNSIGNED, PK | Identificador do planeta. |
-| `planetas` | `nome` | VARCHAR(100) | Nome do planeta anfitrião. |
-| `planetas` | `sistema` | VARCHAR(100) | Sistema solar ou galáxia. |
-| `planetas` | `classe` | VARCHAR(80) | Classificação gastronômica fictícia. |
-| `planetas` | `capacidade_visitantes` | INT UNSIGNED | Número máximo de visitantes. |
-| `planetas` | `descricao` | VARCHAR(500) | Características do planeta. |
-| `cadetes` | `id` | INT UNSIGNED, PK | Identificador do cadete. |
-| `cadetes` | `nome` | VARCHAR(100) | Nome do cadete. |
-| `cadetes` | `email` | VARCHAR(150), UNIQUE | E-mail único para contato. |
-| `cadetes` | `curso` | VARCHAR(100) | Curso do cadete. |
-| `cadetes` | `status` | VARCHAR(30) | Situação atual da missão. |
-| `cadetes` | `planeta_id` | INT UNSIGNED, FK | Planeta anfitrião do cadete. |
+| planetas | id | INT UNSIGNED | PK automática do destino. |
+| planetas | nome | VARCHAR(100) | Nome do planeta. O par nome e sistema é único. |
+| planetas | sistema | VARCHAR(100) | Sistema ou galáxia de localização. |
+| planetas | classe | VARCHAR(80) | Classificação gastronômica do destino. |
+| planetas | capacidade_visitantes | INT UNSIGNED | Capacidade declarada de visitantes. O cadastro valida o limite. |
+| planetas | descricao | VARCHAR(500), aceita NULL | Observações sobre o destino. |
+| planetas | criado_em / atualizado_em | TIMESTAMP, um campo para cada data | Criação e última alteração automáticas. |
+| cadetes | id | INT UNSIGNED | PK automática do cadete. |
+| cadetes | nome | VARCHAR(100) | Nome do cadete. |
+| cadetes | email | VARCHAR(150), UNIQUE | Contato único da tripulação. |
+| cadetes | curso | VARCHAR(100) | Curso do catálogo fixo da UIC. |
+| cadetes | status | VARCHAR(30) | Ativo, Em missão ou Em intercâmbio. |
+| cadetes | planeta_id | INT UNSIGNED, FK | Referência obrigatória a planetas.id. |
+| cadetes | criado_em / atualizado_em | TIMESTAMP, um campo para cada data | Criação e última alteração automáticas. |
 
-### Decisões da modelagem
+**Por que duas tabelas?** Cada planeta pode receber zero ou muitos cadetes. Cada cadete tem exatamente um planeta anfitrião. Guardar os dados do planeta em uma única ficha evita repetição.
 
-1. As tabelas foram separadas porque um planeta pode receber vários cadetes, enquanto os dados de planeta não devem ser repetidos em cada cadastro.
-2. A chave estrangeira impede um cadete de apontar para um planeta inexistente; as chaves únicas evitam e-mails repetidos e planetas duplicados no mesmo sistema.
-3. Ao tentar excluir um planeta relacionado, o banco usa `ON DELETE RESTRICT` e bloqueia a operação. O sistema explica a ação necessária ao usuário.
-4. Em uma evolução futura, poderiam ser criadas tabelas próprias para cursos, professores, turmas e inscrições, eliminando valores de texto repetidos.
+**Como evitar inconsistências?** A FK exige destino existente. UNIQUE protege o e-mail e a combinação nome/sistema do planeta. O PHP valida os demais campos.
 
-## 3. Regras de negócio
+**O que acontece ao excluir?** ON DELETE RESTRICT bloqueia planetas com cadetes. Para remover um destino, primeiro transfira ou remova os vínculos. Ao excluir um cadete, o planeta continua cadastrado. ON UPDATE CASCADE acompanha uma eventual mudança da chave do planeta.
 
-| Regra | Justificativa | Aplicação | Como verificar |
+**Como melhorar?** Criar um catálogo de cursos em tabela própria e substituir o nome de curso na ficha por uma FK. Uma mudança de nome seria feita em um só lugar.
+
+## 3. Cinco regras da universidade
+
+| Regra e justificativa | Onde e como se aplica | Como verificar |
+|---|---|---|
+| Cada cadete precisa de destino, para que a secretaria consiga localizá-lo nas missões. | cadetes.planeta_id, planetas.id e planetaExiste() em includes/funcoes.php. O servidor verifica o ID e o banco exige a FK. | Enviar um planeta inexistente no cadastro de cadete e conferir a recusa. |
+| Um e-mail identifica um único cadete para contato pela tripulação. | cadetes.email tem chave única em database/schema.sql. O CRUD exibe mensagem quando o endereço já existe. | Tentar cadastrar dois cadetes com o mesmo e-mail. |
+| O curso e a situação devem pertencer ao catálogo da UIC para que as fichas usem as mesmas categorias. | cadetes.curso e cadetes.status. validarDadosCadete() aceita apenas os valores de cursosDisponiveis() e statusDisponiveis(). | Enviar uma situação fora do catálogo e conferir que a alteração é recusada. |
+| Um planeta em uso permanece no roteiro. Removê-lo deixaria cadetes sem destino. | FK com ON DELETE RESTRICT em database/schema.sql. planetas/excluir.php explica o bloqueio. | Tentar excluir um planeta com cadetes e consultar o registro depois. |
+| Cada planeta informa uma capacidade de recepção de 1 a 1.000.000 de visitantes. Uma capacidade nula ou negativa inviabiliza o planejamento das visitas. | planetas.capacidade_visitantes e validarDadosPlaneta() em includes/funcoes.php. A entrada deve ser um inteiro no intervalo. | Enviar zero ou texto no formulário de planeta. |
+
+## 4. Testes e auditoria
+
+Execução em 27/11/2026 no Chrome com PHP e MariaDB do XAMPP, em uma instância isolada. Cinco cadetes auxiliares permitiram testar duas páginas com o mesmo filtro.
+
+| Teste | Esperado | Obtido | Evidência |
 |---|---|---|---|
-| Todo cadete deve ter um planeta anfitrião válido. | Missões não ocorrem sem destino. | `cadetes`, `planetas`, FK e validação em `funcoes.php`. | Tente salvar sem selecionar um planeta. |
-| E-mail de cadete é único. | Evita duplicidade de cadastro e comunicação confusa. | Chave `uk_cadete_email` e tratamento de erro. | Cadastre duas vezes o mesmo e-mail. |
-| Curso e status precisam pertencer às listas permitidas. | Mantém relatórios acadêmicos consistentes. | `cursosDisponiveis()` e `statusDisponiveis()`. | Altere manualmente o valor enviado pelo formulário. |
-| Planeta com cadetes não pode ser removido. | Preserva a integridade das missões existentes. | FK com `ON DELETE RESTRICT` e `planetas/excluir.php`. | Tente excluir um planeta usado por algum cadete. |
-| A capacidade de um planeta deve ser um inteiro positivo. | Não há planeta com capacidade negativa ou vazia. | `validarDadosPlaneta()`. | Envie `0`, texto ou campo vazio. |
+| Cadastro de planeta | Aceitar Atlas Orbital com capacidade 42. | A consulta retornou um planeta com 42 visitantes. | [Captura](evidencias/01-planeta.png) |
+| Cadastro de cadete | Registrar Tripulação Atlas 01 em Astrobrasa, com destino Atlas Orbital. | A busca pelo e-mail encontrou o cadete ativo no planeta escolhido. | [Captura](evidencias/02-cadete.png) |
+| Edição | Alterar Ativo para Em missão pelo mesmo ID. | A ficha abriu como Ativo. Após salvar, a consulta exibiu Em missão e o link manteve o ID. | [Captura](evidencias/03-edicao.png) |
+| Exclusão | Confirmar o nome, excluir o cadete 01 e preservar os outros cinco. | A busca pelo e-mail do 01 retornou zero. Os demais cinco continuaram no planeta. | [Captura](evidencias/04-exclusao.png) |
+| Pesquisa e paginação | Buscar um trecho de e-mail, filtrar por Atlas Orbital e manter ordem Z–A na segunda página. | Seis resultados. A primeira página começou no 06 e exibiu cinco linhas. A segunda mostrou só o 01, com pesquisa, planeta e ordem preservados na URL. | [Captura](evidencias/05-paginacao.png) |
+| Dados inválidos | Rejeitar sem-arroba como e-mail. | O PHP exibiu “Informe um e-mail válido.” A busca por Sonda Inválida retornou zero registros. | [Captura](evidencias/06-invalido.png) |
 
-## 4. Testes práticos e auditoria
-
-Em 26/11/2026, os seis testes passaram no Chrome, acessando a cópia servida pelo Apache do XAMPP e o MariaDB local na porta 3307. Os cadastros, alterações e exclusões foram feitos pelos formulários do site. A consulta após cada operação verificou o resultado gravado.
-
-| Teste | Resultado esperado | Resultado obtido | Evidência |
-|---|---|---|---|
-| 1. Cadastro de planeta | Aceitar uma capacidade positiva e permitir localizar o planeta cadastrado. | O site confirmou o cadastro de Atlas Farol ec19b2. A pesquisa retornou o planeta de ID 8 com capacidade para 42 visitantes. | [Planeta na listagem](evidencias/validacao-26nov/01-planeta.png) |
-| 2. Cadastro de cadete | Gravar nome, e-mail, curso, status e planeta anfitrião. | A consulta pelo e-mail de teste retornou o cadete de ID 11 no curso Astrobrasa, com status Ativo e vinculado a Atlas Farol ec19b2. | [Cadete e vínculo](evidencias/validacao-26nov/02-cadete.png) |
-| 3. Edição | Preencher o formulário com os dados do cadete e salvar o novo status no mesmo registro. | O formulário mostrou Ativo. Após salvar, a consulta pelo mesmo e-mail retornou Em missão e o ID continuou 11. | [Antes](evidencias/validacao-26nov/03a-antes.png) · [Depois](evidencias/validacao-26nov/03b-depois.png) |
-| 4. Exclusão | Pedir confirmação e remover apenas o cadete escolhido. | Após confirmar a exclusão do ID 11, a busca pelo e-mail retornou zero registros. A contagem caiu de 16 para 15, e o segundo cadete de teste continuou na lista. | [Confirmação](evidencias/validacao-26nov/04a-confirmacao.png) · [Consulta após excluir](evidencias/validacao-26nov/04b-excluido.png) |
-| 5. Pesquisa e paginação | Encontrar e-mails por um trecho e manter busca, planeta e ordem ao avançar. | A busca por `@`, com o planeta de ID 8 e ordem Z–A, encontrou seis cadetes. A página 1 exibiu os nomes terminados em 06 até 02, nessa ordem. A página 2 exibiu apenas o 01. O link preservou `pesquisa=%40&planeta=8&ordem=nome_desc&pagina=2`. | [Página 1](evidencias/validacao-26nov/05a-pagina-1.png) · [Página 2](evidencias/validacao-26nov/05b-pagina-2.png) |
-| 6. Dados inválidos | Rejeitar um e-mail inválido e impedir a gravação. | Ao enviar `sem-arroba`, o formulário exibiu “Informe um e-mail válido.” A contagem permaneceu em 15 e a consulta pelo nome de teste retornou zero registros. | [Erro no formulário](evidencias/validacao-26nov/06-email-invalido.png) |
-
-Para exercitar a paginação com o filtro ativo, foram cadastrados cinco cadetes auxiliares no mesmo planeta. Ao final, os registros temporários foram removidos. As contagens voltaram aos valores iniciais de 10 cadetes e 7 planetas.
-
-### Auditoria da pesquisa
-
-Na primeira execução, pesquisar pelo termo `Brasa` nas listagens de cadetes e planetas retornou uma página com o erro PDO `HY093`, embora o servidor HTTP informasse 200. A consulta repetia o mesmo marcador `:pesquisa` em vários campos com a preparação nativa do PDO ativada. A correção atribuiu um marcador diferente a cada coluna e vinculou o mesmo termo a cada um com `bindValue()`. Depois da alteração, a pesquisa de planetas encontrou o cadastro do teste 1 e a de cadetes passou nas verificações dos testes 2 e 5.
+**Desafio de auditoria.** Uma exclusão de planeta sem a FK poderia deixar o cadete com um ID inexistente. A listagem com INNER JOIN deixaria de mostrar esse cadete. A solução aplicada exige a FK com RESTRICT e trata o erro no PHP. No teste complementar, a exclusão de Atlas Orbital foi recusada enquanto havia cadetes. Após remover os vínculos, a edição de capacidade para 43 e a exclusão do planeta funcionaram.
 
 ## 5. Análise crítica
 
-1. **Funcionalidade mais complexa:** a listagem de cadetes, porque combina pesquisa, filtro, ordenação e paginação sem perder os parâmetros da URL.
-2. **Maior risco de inconsistência:** um cadete sem planeta anfitrião. A chave estrangeira e a validação tratam esse risco.
-3. **Por que PDO e prepared statements:** separam o comando SQL dos valores informados, reduzem o risco de injeção SQL e deixam os tipos de dados explícitos.
-4. **Melhoria arquitetural:** em uma versão maior, seria adequado criar classes ou repositórios para centralizar as consultas ao banco.
-5. **Nova funcionalidade:** criar inscrições em missões. Isso exigiria uma tabela `missoes` e uma tabela de associação `inscricoes`, permitindo relacionar vários cadetes a várias missões.
+1. **Funcionalidade mais complexa.** Combinar pesquisa, filtro por planeta, ordenação e paginação. A contagem e a consulta de linhas precisam usar os mesmos parâmetros para que a última página esteja correta.
+2. **Maior risco de inconsistência.** Perder o vínculo entre cadete e planeta durante uma exclusão. A validação favorece mensagens claras e a FK protege mesmo que duas operações ocorram perto uma da outra.
+3. **Por que PDO e prepared statements?** Os valores são enviados separadamente da instrução SQL e podem ser associados com tipos. A ordenação é escolhida de uma lista fixa de expressões do sistema.
+4. **Mudança de arquitetura.** Centralizar a construção dos filtros e as consultas em um repositório por entidade, para reaproveitar a mesma condição onde a listagem e a contagem precisam concordar.
+5. **Nova funcionalidade.** Registrar o histórico das expedições. Uma tabela missoes guardaria destino e datas. Uma tabela participacoes ligaria cadetes e missões, permitindo várias viagens por cadete.

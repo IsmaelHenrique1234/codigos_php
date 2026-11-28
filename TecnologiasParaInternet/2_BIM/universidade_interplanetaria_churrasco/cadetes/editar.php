@@ -78,7 +78,7 @@ $paginaAtual = "cadetes";
 require_once "../includes/cabecalho.php";
 ?>
 <section class="content-page container">
-    <div class="content-header"><div><p class="eyebrow">CRUD 1</p><h1>Editar cadete</h1><p>Atualize a rota acadêmica de <?= escapar($cadete["nome"]) ?>.</p></div></div>
+    <div class="content-header"><div><p class="eyebrow">Secretaria de cadetes</p><h1>Editar cadete</h1><p>Atualize a rota acadêmica de <?= escapar($cadete["nome"]) ?>.</p></div></div>
     <form class="form-card" method="post" novalidate>
         <?= campoCsrf() ?>
         <?php if ($erros !== []): ?><ul class="errors"><?php foreach ($erros as $erro): ?><li><?= escapar($erro) ?></li><?php endforeach; ?></ul><?php endif; ?>

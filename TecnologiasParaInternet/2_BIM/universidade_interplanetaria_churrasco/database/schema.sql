@@ -1,10 +1,10 @@
-CREATE DATABASE IF NOT EXISTS universidade_interplanetaria_churrasco
+CREATE DATABASE IF NOT EXISTS uic_prova_final
     CHARACTER SET utf8mb4
     COLLATE utf8mb4_unicode_ci;
 
-USE universidade_interplanetaria_churrasco;
+USE uic_prova_final;
 
-CREATE TABLE IF NOT EXISTS planetas (
+CREATE TABLE planetas (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     nome VARCHAR(100) NOT NULL,
     sistema VARCHAR(100) NOT NULL,
@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS planetas (
     UNIQUE KEY uk_planeta_sistema (nome, sistema)
 ) ENGINE=InnoDB;
 
-CREATE TABLE IF NOT EXISTS cadetes (
+CREATE TABLE cadetes (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     nome VARCHAR(100) NOT NULL,
     email VARCHAR(150) NOT NULL,
@@ -34,7 +34,7 @@ CREATE TABLE IF NOT EXISTS cadetes (
         ON DELETE RESTRICT
 ) ENGINE=InnoDB;
 
-INSERT IGNORE INTO planetas (nome, sistema, classe, capacidade_visitantes, descricao) VALUES
+INSERT INTO planetas (nome, sistema, classe, capacidade_visitantes, descricao) VALUES
     ('Braseon', 'Sistema Fumaça', 'Mundo-churrascaria', 5000, 'Planeta vulcânico com carvão mineral aromático.'),
     ('Costelaris', 'Nebulosa do Sal Grosso', 'Lua defumada', 1800, 'Lua de baixa gravidade, ideal para costelas que assam lentamente.'),
     ('Farofax', 'Cinturão Crocante', 'Colônia cerealista', 7300, 'Produz farofa dourada exportada para toda a galáxia.'),
@@ -43,7 +43,7 @@ INSERT IGNORE INTO planetas (nome, sistema, classe, capacidade_visitantes, descr
     ('Linguiçara', 'Constelação da Brasa', 'Mundo-festival', 9100, 'Recebe festivais solares durante todas as estações.'),
     ('Queijolux', 'Via Láctea', 'Planeta laticínio', 3600, 'Especialista em queijos grelhados de origem interestelar.');
 
-INSERT IGNORE INTO cadetes (nome, email, curso, status, planeta_id) VALUES
+INSERT INTO cadetes (nome, email, curso, status, planeta_id) VALUES
     ('Ayla Carvão', 'ayla.carvao@uic.edu', 'Astrobrasa', 'Ativo', 1),
     ('Breno Espeto', 'breno.espeto@uic.edu', 'Engenharia de Grelhas Quânticas', 'Em missão', 2),
     ('Cora Fumaça', 'cora.fumaca@uic.edu', 'Gastronomia de Nebulosas', 'Ativo', 3),
