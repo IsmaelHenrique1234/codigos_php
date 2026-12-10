@@ -1,16 +1,19 @@
 <?php
-// TODO 04: iniciar a sessão antes de qualquer saída HTML.
+session_start();
 $nome = "";
 $email = "";
 $idade = "";
 $mensagem = "";
 
-// TODO 05: recuperar mensagem de erro, se houver, em $_SESSION["erro"].
-//         Após recuperar, apagar a mensagem da sessão (unset).
-// TODO 06: recuperar valores anteriores de $_SESSION["dados_anteriores"],
-//         caso existam, e depois removê-los.
+$mensagem = $_SESSION["erro"] ?? "";
+unset($_SESSION["erro"]);
+$dados = $_SESSION["dados_anteriores"] ?? [];
+$nome = $dados["nome"] ?? "";
+$email = $dados["email"] ?? "";
+$idade = $dados["idade"] ?? "";
+unset($_SESSION["dados_anteriores"]);
 
-// TODO 07: carregar o cabeçalho a partir da pasta includes.
+include __DIR__ . '/includes/cabecalho.php';
 ?>
 <h2>Cadastro de aluno</h2>
 <?php if ($mensagem !== ""): ?>
@@ -30,5 +33,5 @@ $mensagem = "";
 </form>
 <p><a href="index.php">Voltar</a></p>
 <?php
-// TODO 08: carregar o rodapé a partir da pasta includes.
+include __DIR__ . '/includes/rodape.php';
 ?>

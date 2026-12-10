@@ -1,9 +1,9 @@
 <?php
-// TODO 16: iniciar a sessão antes de exibir HTML.
-// TODO 17: recuperar $aluno de $_SESSION["aluno"] ?? null.
-// TODO 18: recuperar a mensagem de $_SESSION["mensagem"] ?? "".
-// Apagar SOMENTE a mensagem após recuperá-la (flash message).
-// TODO 19: importar o cabeçalho.
+session_start();
+$aluno = $_SESSION["aluno"] ?? null;
+$mensagem = $_SESSION["mensagem"] ?? "";
+unset($_SESSION["mensagem"]);
+include __DIR__ . '/includes/cabecalho.php';
 ?>
 <h2>Resultado do cadastro</h2>
 <?php if ($mensagem !== ""): ?>
@@ -18,5 +18,5 @@
 <?php endif; ?>
 <p><a href="cadastro.php">Novo cadastro</a> | <a href="logout.php">Encerrar sessão</a></p>
 <?php
-// TODO 20: importar o rodapé.
+include __DIR__ . '/includes/rodape.php';
 ?>
